@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>D3.js Customer Journey Sankey</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://unpkg.com/d3-sankey@0.12.3/dist/d3-sankey.min.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f8f9fa;
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+    }
+    h2 { color: #2c3e50; margin-bottom: 6px; }
+    p { color: #7f8c8d; margin-top: 0; }
+    .chart-container {
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      display: inline-block;
+      padding: 20px;
+      margin-top: 15px;
+    }
+    .link {
+      fill: none;
+      stroke-opacity: 0.35;
+      transition: stroke-opacity 0.2s;
+    }
+    .link:hover { stroke-opacity: 0.8; }
+    .tooltip {
+      position: absolute;
+      background: rgba(44, 62, 80, 0.92);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+  </style>
+</head>
+<body>
+  <h2>Banking Customer Journey Sankey (D3.js)</h2>
+  <p>100,000 Unique Customers &nbsp;|&nbsp; Step-by-Step Cycle-Free Flow &nbsp;|&nbsp; Hover for exact counts</p>
+  <div class="chart-container">
+    <svg id="sankey" width="1200" height="650"></svg>
+  </div>
+  <div class="tooltip" id="tooltip"></div>
+
+  <script>
+    const rawData = {"nodes": [{"name": "S1: Ad Campaign"}, {"name": "S1: Branch Walk-in"}, {"name": "S1: Mobile App"}, {"name": "S1: Website"}, {"name": "S2: Account Page"}, {"name": "S2: Branch Visit"}, {"name": "S2: Call Center"}, {"name": "S2: KYC Upload"}, {"name": "S2: Mobile App"}, {"name": "S2: Website"}, {"name": "S3: Account Page"}, {"name": "S3: Branch Visit"}, {"name": "S3: Call Center"}, {"name": "S3: KYC Upload"}, {"name": "S4: Branch Visit"}, {"name": "S4: KYC Upload"}, {"name": "S5: KYC Upload"}, {"name": "Drop-off"}, {"name": "Approved / Adopted"}, {"name": "S4: Call Center"}, {"name": "S5: Branch Visit"}], "links": [{"source": 0, "target": 17, "value": 3968}, {"source": 0, "target": 8, "value": 7032}, {"source": 0, "target": 9, "value": 8885}, {"source": 1, "target": 17, "value": 1453}, {"source": 1, "target": 4, "value": 3451}, {"source": 1, "target": 7, "value": 5082}, {"source": 2, "target": 17, "value": 8135}, {"source": 2, "target": 4, "value": 22058}, {"source": 2, "target": 7, "value": 9951}, {"source": 3, "target": 17, "value": 7388}, {"source": 3, "target": 4, "value": 13543}, {"source": 3, "target": 5, "value": 3011}, {"source": 3, "target": 6, "value": 6043}, {"source": 4, "target": 17, "value": 11822}, {"source": 4, "target": 12, "value": 7814}, {"source": 4, "target": 13, "value": 19416}, {"source": 5, "target": 18, "value": 1078}, {"source": 5, "target": 13, "value": 1359}, {"source": 6, "target": 17, "value": 1792}, {"source": 6, "target": 11, "value": 1836}, {"source": 6, "target": 13, "value": 2415}, {"source": 7, "target": 18, "value": 8249}, {"source": 7, "target": 17, "value": 4528}, {"source": 7, "target": 11, "value": 2256}, {"source": 8, "target": 17, "value": 1448}, {"source": 8, "target": 10, "value": 3838}, {"source": 8, "target": 13, "value": 1746}, {"source": 9, "target": 17, "value": 2233}, {"source": 9, "target": 10, "value": 3989}, {"source": 9, "target": 12, "value": 1771}, {"source": 10, "target": 17, "value": 2342}, {"source": 10, "target": 19, "value": 1571}, {"source": 10, "target": 15, "value": 3914}, {"source": 11, "target": 18, "value": 1793}, {"source": 11, "target": 17, "value": 1002}, {"source": 11, "target": 15, "value": 2189}, {"source": 12, "target": 17, "value": 2906}, {"source": 12, "target": 14, "value": 2896}, {"source": 12, "target": 15, "value": 3783}, {"source": 13, "target": 18, "value": 13736}, {"source": 13, "target": 17, "value": 7521}, {"source": 13, "target": 14, "value": 3679}, {"source": 14, "target": 18, "value": 2275}, {"source": 14, "target": 17, "value": 1338}, {"source": 14, "target": 16, "value": 2962}, {"source": 15, "target": 18, "value": 5447}, {"source": 15, "target": 17, "value": 3012}, {"source": 15, "target": 20, "value": 1427}, {"source": 16, "target": 18, "value": 1957}, {"source": 16, "target": 17, "value": 1096}]};
+
+    const svg = d3.select("#sankey");
+    const width = +svg.attr("width");
+    const height = +svg.attr("height");
+    const tooltip = d3.select("#tooltip");
+
+    const sankey = d3.sankey()
+      .nodeWidth(20)
+      .nodePadding(14)
+      .extent([[20, 20], [width - 20, height - 20]]);
+
+    const { nodes, links } = sankey({
+      nodes: rawData.nodes.map(d => Object.assign({}, d)),
+      links: rawData.links.map(d => Object.assign({}, d))
+    });
+
+    function getNodeColor(name) {
+      if (name === "Approved / Adopted") return "#2ecc71";
+      if (name === "Drop-off") return "#e74c3c";
+      if (name.startsWith("S1:")) return "#3498db";
+      if (name.startsWith("S2:")) return "#9b59b6";
+      return "#f39c12";
+    }
+
+    // Draw links
+    svg.append("g")
+      .selectAll("path")
+      .data(links)
+      .join("path")
+      .attr("class", "link")
+      .attr("d", d3.sankeyLinkHorizontal())
+      .attr("stroke", d => getNodeColor(d.target.name))
+      .attr("stroke-width", d => Math.max(1.5, d.width))
+      .on("mouseover", function(event, d) {
+        tooltip.style("opacity", 1)
+          .html(`<b>${d.source.name} → ${d.target.name}</b><br>Customers: ${d.value.toLocaleString()}`);
+      })
+      .on("mousemove", function(event) {
+        tooltip.style("left", (event.pageX + 12) + "px")
+               .style("top", (event.pageY - 28) + "px");
+      })
+      .on("mouseout", () => tooltip.style("opacity", 0));
+
+    // Draw nodes
+    const node = svg.append("g")
+      .selectAll("g")
+      .data(nodes)
+      .join("g");
+
+    node.append("rect")
+      .attr("x", d => d.x0)
+      .attr("y", d => d.y0)
+      .attr("height", d => Math.max(2, d.y1 - d.y0))
+      .attr("width", d => d.x1 - d.x0)
+      .attr("fill", d => getNodeColor(d.name))
+      .attr("stroke", "#2c3e50")
+      .attr("stroke-width", 0.5)
+      .on("mouseover", function(event, d) {
+        tooltip.style("opacity", 1)
+          .html(`<b>${d.name}</b><br>Total Volume: ${d.value.toLocaleString()}`);
+      })
+      .on("mousemove", function(event) {
+        tooltip.style("left", (event.pageX + 12) + "px")
+               .style("top", (event.pageY - 28) + "px");
+      })
+      .on("mouseout", () => tooltip.style("opacity", 0));
+
+    // Node labels
+    node.append("text")
+      .attr("x", d => d.x0 < width / 2 ? d.x1 + 6 : d.x0 - 6)
+      .attr("y", d => (d.y1 + d.y0) / 2)
+      .attr("dy", "0.35em")
+      .attr("text-anchor", d => d.x0 < width / 2 ? "start" : "end")
+      .style("font-size", "11px")
+      .style("font-weight", "600")
+      .style("fill", "#2c3e50")
+      .text(d => `${d.name} (${d.value.toLocaleString()})`);
+  </script>
+</body>
+</html>

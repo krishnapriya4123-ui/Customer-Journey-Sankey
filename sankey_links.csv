@@ -1,0 +1,26 @@
+source,target,value
+KYC Upload,Approved / Adopted,29389
+Mobile App,Account Page,25896
+Account Page,KYC Upload,23330
+Website,Account Page,17532
+KYC Upload,Drop-off,16157
+Account Page,Drop-off,14164
+Mobile App,KYC Upload,11697
+Website,Drop-off,9621
+Mobile App,Drop-off,9583
+Account Page,Call Center,9385
+Ad Campaign,Website,8885
+KYC Upload,Branch Visit,7916
+Website,Call Center,7814
+Branch Visit,KYC Upload,7337
+Ad Campaign,Mobile App,7032
+Call Center,KYC Upload,6843
+Branch Visit,Approved / Adopted,5849
+Call Center,Branch Visit,5193
+Call Center,Drop-off,5163
+Branch Walk-in,KYC Upload,5082
+Ad Campaign,Drop-off,3968
+Website,Branch Visit,3903
+Branch Walk-in,Account Page,3451
+Branch Visit,Drop-off,3272
+Branch Walk-in,Drop-off,1453
